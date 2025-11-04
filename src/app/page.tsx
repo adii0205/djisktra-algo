@@ -614,6 +614,7 @@ function useToast() {
 }
 
 export default function RouteOptimizer() {
+  const [showControls, setShowControls] = useState(false);
   const [nodes, setNodes] = useState<Node[]>([
     { id: 'A', label: 'A', x: 150, y: 100, mapId: 'temp', createdAt: new Date() },
     { id: 'B', label: 'B', x: 350, y: 100, mapId: 'temp', createdAt: new Date() },
@@ -771,19 +772,28 @@ export default function RouteOptimizer() {
     <div className="min-h-screen bg-black p-4">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap');
-        
-        * {
-          font-family: 'Orbitron', monospace;
-        }
+        * { font-family: 'Orbitron', monospace; }
       `}</style>
 
       <ToastContainer />
 
       <h1 className="text-4xl md:text-5xl font-extrabold text-cyan-400 text-center mb-6">DIJKSTRA ALGO — WORKING</h1>
 
+      <div className="relative md:hidden mb-4">
+        <button
+          className="absolute right-4 top-0 bg-cyan-600/20 text-cyan-200 px-3 py-2 rounded"
+          aria-label="Toggle controls"
+          onClick={() => setShowControls(prev => !prev)}
+        >
+          Controls
+        </button>
+      </div>
+
       <div className="flex flex-col md:flex-row h-[calc(100vh-2rem)] max-w-full mx-auto gap-4">
+
+        {/* Main area: graph and map */}
         <div className="flex-1 flex flex-col md:flex-row gap-4 h-full">
-          <div className="flex-1 h-full">
+          <div className="flex-1 min-h-[40vh] h-full">
             <GraphCanvas
               nodes={nodes}
               edges={edges}
@@ -794,158 +804,176 @@ export default function RouteOptimizer() {
               onCanvasClick={handleCanvasClick}
             />
           </div>
-          <div className="flex-1 h-full">
+          <div className="flex-1 min-h-[40vh] h-full">
             <RealWorldMap />
           </div>
         </div>
-        <div className="w-full md:w-80 bg-gray-900/40 backdrop-blur-xl rounded-2xl border border-cyan-500/30 h-full shadow-2xl shadow-cyan-500/20 flex flex-col">
+
+        {/* Sidebar overlay backdrop for small screens */}
+        {showControls && (
+          <div className="fixed inset-0 bg-black/60 z-40 md:hidden" onClick={() => setShowControls(false)} />
+        )}
+
+        {/* Sidebar */}
+        <aside className={`${showControls ? 'fixed right-0 top-0 z-50 w-full max-w-sm h-full p-6' : 'hidden'} md:block md:w-80 bg-gray-900/40 backdrop-blur-xl rounded-2xl border border-cyan-500/30 shadow-2xl shadow-cyan-500/20 flex flex-col`}>
           <div className="p-6 space-y-6 flex-1 overflow-y-auto">
-            <div className="text-center pb-4 border-b border-cyan-500/30">
-              <div className="flex items-center justify-center mb-3">
-                <Zap className="w-8 h-8 text-cyan-400 animate-pulse" />
-              </div>
-              <h2 className="text-3xl font-bold text-cyan-400 mb-2">ROUTE OPTIMIZER</h2>
-              <p className="text-cyan-300/60 text-xs tracking-wider">DIJKSTRA ALGORITHM</p>
+            <div className="md:hidden flex justify-end">
+              <button className="px-3 py-1 bg-red-600/20 text-red-300 rounded" onClick={() => setShowControls(false)}>Close</button>
             </div>
 
-            <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-cyan-500/30">
-              <h3 className="font-semibold text-cyan-400 flex items-center text-sm">
-                <MapPin className="w-4 h-4 mr-2" />
-                ADD NODE
-              </h3>
-              <div className="flex space-x-2">
-                <input
-                  type="text"
-                  value={newNodeLabel}
-                  onChange={(e) => setNewNodeLabel(e.target.value)}
-                  placeholder="Label (A, B, C...)"
-                  className="flex-1 px-3 py-2 bg-black/50 border border-cyan-500/30 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-cyan-300 placeholder-cyan-700 text-sm"
-                  onKeyPress={(e) => e.key === 'Enter' && handleAddNode()}
-                />
-                <button
-                  onClick={handleAddNode}
-                  aria-label="Add node"
-                  className="w-10 h-10 flex items-center justify-center bg-cyan-500/20 text-cyan-400 rounded-r-lg hover:bg-cyan-500/30 transition-all border border-cyan-500/50 shadow-lg shadow-cyan-500/20"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <div className="w-full md:w-80 bg-gray-900/40 backdrop-blur-xl rounded-2xl border border-cyan-500/30 h-full shadow-2xl shadow-cyan-500/20 flex flex-col">
+              <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+                <div className="text-center pb-4 border-b border-cyan-500/30">
+                  <div className="flex items-center justify-center mb-3">
+                    <Zap className="w-8 h-8 text-cyan-400 animate-pulse" />
+                  </div>
+                  <h2 className="text-3xl font-bold text-cyan-400 mb-2">ROUTE OPTIMIZER</h2>
+                  <p className="text-cyan-300/60 text-xs tracking-wider">DIJKSTRA ALGORITHM</p>
+                </div>
 
-            <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-purple-500/30">
-              <h3 className="font-semibold text-purple-400 flex items-center text-sm">
-                <Route className="w-4 h-4 mr-2" />
-                ADD EDGE
-              </h3>
-              <p className="text-xs text-purple-300/60">
-                Selected: {selectedNodes.length > 0 ? selectedNodes.join(', ') : 'None'}
-              </p>
-              <div className="flex space-x-2">
-                <input
-                  type="number"
-                  value={newEdgeWeight}
-                  onChange={(e) => setNewEdgeWeight(Number(e.target.value))}
-                  placeholder="Weight"
-                  min="0.1"
-                  step="0.1"
-                  className="w-20 px-3 py-2 bg-black/50 border border-purple-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-purple-300 text-sm"
-                />
-                <button
-                  onClick={handleAddEdge}
-                  disabled={selectedNodes.length !== 2}
-                  className="flex-1 px-3 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:bg-gray-800/20 disabled:text-gray-600 disabled:cursor-not-allowed transition-all border border-purple-500/50 shadow-lg shadow-purple-500/20 text-sm"
-                >
-                  Add Edge
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-pink-500/30">
-              <h3 className="font-semibold text-pink-400 text-sm">FIND SHORTEST PATH</h3>
-              <button
-                onClick={handleFindPath}
-                disabled={selectedNodes.length !== 2}
-                className="w-full px-4 py-3 bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-pink-400 rounded-lg hover:from-pink-500/30 hover:to-purple-500/30 disabled:from-gray-800/20 disabled:to-gray-800/20 disabled:text-gray-600 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center space-x-2 border border-pink-500/50 shadow-lg shadow-pink-500/20 font-bold"
-              >
-                <Play className="w-5 h-5" />
-                <span>EXECUTE</span>
-              </button>
-
-              {shortestPath.length > 0 && (
-                <div className="mt-4 p-4 bg-black/50 rounded-lg border border-pink-500/30 shadow-lg shadow-pink-500/10">
-                  <p className="text-xs font-medium text-pink-300 mb-2">OPTIMAL PATH:</p>
-                  <p className="text-pink-400 font-mono text-sm mb-3">{shortestPath.join(' → ')}</p>
-                  <div className="flex justify-between items-center pt-2 border-t border-pink-500/20">
-                    <span className="text-xs text-pink-300/60">DISTANCE:</span>
-                    <span className="font-bold text-pink-400 text-lg">{pathDistance}</span>
+                {/* Add Node */}
+                <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-cyan-500/30">
+                  <h3 className="font-semibold text-cyan-400 flex items-center text-sm">
+                    <MapPin className="w-4 h-4 mr-2" />
+                    ADD NODE
+                  </h3>
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={newNodeLabel}
+                      onChange={(e) => setNewNodeLabel(e.target.value)}
+                      placeholder="Label (A, B, C...)"
+                      className="flex-1 px-3 py-2 bg-black/50 border border-cyan-500/30 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-cyan-300 placeholder-cyan-700 text-sm"
+                      onKeyPress={(e) => e.key === 'Enter' && handleAddNode()}
+                    />
+                    <button
+                      onClick={handleAddNode}
+                      aria-label="Add node"
+                      className="w-10 h-10 flex items-center justify-center bg-cyan-500/20 text-cyan-400 rounded-r-lg hover:bg-cyan-500/30 transition-all border border-cyan-500/50 shadow-lg shadow-cyan-500/20"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              )}
-            </div>
 
-            <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-green-500/30">
-              <h3 className="font-semibold text-green-400 flex items-center text-sm">
-                <Save className="w-4 h-4 mr-2" />
-                SAVE MAP
-              </h3>
-              <div className="flex space-x-2">
-                <input
-                  type="text"
-                  value={mapName}
-                  onChange={(e) => setMapName(e.target.value)}
-                  placeholder="Map name"
-                  className="flex-1 px-3 py-2 bg-black/50 border border-green-500/30 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-green-300 placeholder-green-700 text-sm"
-                  onKeyPress={(e) => e.key === 'Enter' && handleSaveMap()}
-                />
-                <button
-                  onClick={handleSaveMap}
-                  aria-label="Save map"
-                  className="w-10 h-10 flex items-center justify-center bg-green-500/20 text-green-400 rounded-r-lg hover:bg-green-500/30 transition-all border border-green-500/50 shadow-lg shadow-green-500/20"
-                >
-                  <Save className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+                {/* Add Edge */}
+                <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-purple-500/30">
+                  <h3 className="font-semibold text-purple-400 flex items-center text-sm">
+                    <Route className="w-4 h-4 mr-2" />
+                    ADD EDGE
+                  </h3>
+                  <p className="text-xs text-purple-300/60">Selected: {selectedNodes.length > 0 ? selectedNodes.join(', ') : 'None'}</p>
+                  <div className="flex space-x-2">
+                    <input
+                      type="number"
+                      value={newEdgeWeight}
+                      onChange={(e) => setNewEdgeWeight(Number(e.target.value))}
+                      placeholder="Weight"
+                      min="0.1"
+                      step="0.1"
+                      className="w-20 px-3 py-2 bg-black/50 border border-purple-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-purple-300 text-sm"
+                    />
+                    <button
+                      onClick={handleAddEdge}
+                      disabled={selectedNodes.length !== 2}
+                      className="flex-1 px-3 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:bg-gray-800/20 disabled:text-gray-600 disabled:cursor-not-allowed transition-all border border-purple-500/50 shadow-lg shadow-purple-500/20 text-sm"
+                    >
+                      Add Edge
+                    </button>
+                  </div>
+                </div>
 
-            <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 border border-yellow-500/30">
-              <h3 className="font-semibold text-yellow-400 mb-3 text-sm">GRAPH STATS</h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between items-center p-2 bg-black/30 rounded border border-yellow-500/20">
-                  <span className="text-yellow-300/60">NODES:</span>
-                  <span className="font-bold text-yellow-400 text-lg">{nodes.length}</span>
-                </div>
-                <div className="flex justify-between items-center p-2 bg-black/30 rounded border border-yellow-500/20">
-                  <span className="text-yellow-300/60">EDGES:</span>
-                  <span className="font-bold text-yellow-400 text-lg">{edges.length}</span>
-                </div>
-                <div className="flex justify-between items-center p-2 bg-black/30 rounded border border-yellow-500/20">
-                  <span className="text-yellow-300/60">SELECTED:</span>
-                  <span className="font-bold text-yellow-400 text-lg">{selectedNodes.length}</span>
-                </div>
-              </div>
-            </div>
+                {/* Find shortest path */}
+                <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-pink-500/30">
+                  <h3 className="font-semibold text-pink-400 text-sm">FIND SHORTEST PATH</h3>
+                  <button
+                    onClick={handleFindPath}
+                    disabled={selectedNodes.length !== 2}
+                    className="w-full px-4 py-3 bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-pink-400 rounded-lg hover:from-pink-500/30 hover:to-purple-500/30 disabled:from-gray-800/20 disabled:to-gray-800/20 disabled:text-gray-600 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center space-x-2 border border-pink-500/50 shadow-lg shadow-pink-500/20 font-bold"
+                  >
+                    <Play className="w-5 h-5" />
+                    <span>EXECUTE</span>
+                  </button>
 
-            {nodes.length > 0 && (
-              <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 border border-cyan-500/30">
-                <h3 className="font-semibold text-cyan-400 mb-3 text-sm">NODES</h3>
-                <div className="space-y-2 max-h-40 overflow-y-auto">
-                  {nodes.map(node => (
-                    <div key={node.id} className="flex items-center justify-between p-2 bg-black/30 rounded border border-cyan-500/20 hover:border-cyan-500/40 transition-all">
-                      <span className="font-mono text-sm text-cyan-300">{node.label}</span>
-                      <button
-                        onClick={() => handleDeleteNode(node.id)}
-                        aria-label={`Delete ${node.label}`}
-                        className="text-red-400 hover:text-red-300 transition-colors p-1 rounded hover:bg-red-500/10"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                  {shortestPath.length > 0 && (
+                    <div className="mt-4 p-4 bg-black/50 rounded-lg border border-pink-500/30 shadow-lg shadow-pink-500/10">
+                      <p className="text-xs font-medium text-pink-300 mb-2">OPTIMAL PATH:</p>
+                      <p className="text-pink-400 font-mono text-sm mb-3">{shortestPath.join(' → ')}</p>
+                      <div className="flex justify-between items-center pt-2 border-t border-pink-500/20">
+                        <span className="text-xs text-pink-300/60">DISTANCE:</span>
+                        <span className="font-bold text-pink-400 text-lg">{pathDistance}</span>
+                      </div>
                     </div>
-                  ))}
+                  )}
                 </div>
+
+                {/* Save map */}
+                <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 space-y-3 border border-green-500/30">
+                  <h3 className="font-semibold text-green-400 flex items-center text-sm">
+                    <Save className="w-4 h-4 mr-2" />
+                    SAVE MAP
+                  </h3>
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={mapName}
+                      onChange={(e) => setMapName(e.target.value)}
+                      placeholder="Map name"
+                      className="flex-1 px-3 py-2 bg-black/50 border border-green-500/30 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-green-300 placeholder-green-700 text-sm"
+                      onKeyPress={(e) => e.key === 'Enter' && handleSaveMap()}
+                    />
+                    <button
+                      onClick={handleSaveMap}
+                      aria-label="Save map"
+                      className="w-10 h-10 flex items-center justify-center bg-green-500/20 text-green-400 rounded-r-lg hover:bg-green-500/30 transition-all border border-green-500/50 shadow-lg shadow-green-500/20"
+                    >
+                      <Save className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Graph stats and nodes list */}
+                <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 border border-yellow-500/30">
+                  <h3 className="font-semibold text-yellow-400 mb-3 text-sm">GRAPH STATS</h3>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between items-center p-2 bg-black/30 rounded border border-yellow-500/20">
+                      <span className="text-yellow-300/60">NODES:</span>
+                      <span className="font-bold text-yellow-400 text-lg">{nodes.length}</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-black/30 rounded border border-yellow-500/20">
+                      <span className="text-yellow-300/60">EDGES:</span>
+                      <span className="font-bold text-yellow-400 text-lg">{edges.length}</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-black/30 rounded border border-yellow-500/20">
+                      <span className="text-yellow-300/60">SELECTED:</span>
+                      <span className="font-bold text-yellow-400 text-lg">{selectedNodes.length}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {nodes.length > 0 && (
+                  <div className="bg-gray-900/40 backdrop-blur-xl rounded-xl p-4 border border-cyan-500/30">
+                    <h3 className="font-semibold text-cyan-400 mb-3 text-sm">NODES</h3>
+                    <div className="space-y-2 max-h-40 overflow-y-auto">
+                      {nodes.map(node => (
+                        <div key={node.id} className="flex items-center justify-between p-2 bg-black/30 rounded border border-cyan-500/20 hover:border-cyan-500/40 transition-all">
+                          <span className="font-mono text-sm text-cyan-300">{node.label}</span>
+                          <button
+                            onClick={() => handleDeleteNode(node.id)}
+                            aria-label={`Delete ${node.label}`}
+                            className="text-red-400 hover:text-red-300 transition-colors p-1 rounded hover:bg-red-500/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
